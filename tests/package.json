@@ -1,0 +1,13 @@
+{
+  "name": "orbit-tests",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "vitest",
+    "test:run": "vitest run",
+    "coverage": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^14.0.0",
+    "vitest": "^1.0.0"
+  }
+}
