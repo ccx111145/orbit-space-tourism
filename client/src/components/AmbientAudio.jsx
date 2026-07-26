@@ -48,6 +48,7 @@ export default function AmbientAudio() {
   const [volume, setVolume] = useState(0.3);
   const audioCtxRef = useRef(null);
   const nodesRef = useRef({});
+  const masterGainRef = useRef(null);
 
   useEffect(() => {
     return () => {
@@ -64,6 +65,7 @@ export default function AmbientAudio() {
     const masterGain = ctx.createGain();
     masterGain.gain.value = volume;
     masterGain.connect(ctx.destination);
+    masterGainRef.current = masterGain;
 
     tracks.forEach((track) => {
       const osc = ctx.createOscillator();
@@ -112,8 +114,11 @@ export default function AmbientAudio() {
 
   const handleVolume = (val) => {
     setVolume(val);
-    if (audioCtxRef.current) {
-      // affects master — but we don't have master reference, skip for now
+    const ctx = audioCtxRef.current;
+    const masterGain = masterGainRef.current;
+    if (ctx && masterGain) {
+      // Ramp rather than assign: a step change on an audio param clicks.
+      masterGain.gain.linearRampToValueAtTime(val, ctx.currentTime + 0.05);
     }
   };
 

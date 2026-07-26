@@ -63,17 +63,25 @@ async function refreshCache() {
   }
 }
 
-refreshCache();
-setInterval(refreshCache, REFRESH_MS);
+// Skip the background poll under test: it would hit the network on every run
+// and hold the process open. unref() keeps the timer from blocking shutdown.
+if (process.env.NODE_ENV !== 'test') {
+  refreshCache();
+  setInterval(refreshCache, REFRESH_MS).unref();
+}
 
 router.get('/position', (req, res) => {
   if (cache.data) {
-    res.json(cache.data);
+    res.json({ ...cache.data, stale: false });
   } else {
+    // Upstream has never answered. Still return a renderable shape so the
+    // tracker does not break, but flag it so callers can tell it is a
+    // placeholder rather than a real fix on the Gulf of Guinea.
     res.json({
       latitude: 0, longitude: 0, altitude: 420,
       velocity: 27600, visibility: 'daylight',
-      timestamp: Math.floor(Date.now() / 1000)
+      timestamp: Math.floor(Date.now() / 1000),
+      stale: true
     });
   }
 });

@@ -6,8 +6,8 @@ const path = require('path');
 const nodemailer = require('nodemailer');
 const { bookingLimiter } = require('../middleware/rateLimit');
 
-// Load environment variables
-require('dotenv').config();
+// Environment variables are loaded once by app.js, which resolves .env relative
+// to the server directory rather than the working directory.
 
 // Email configuration from env
 const emailConfig = {
@@ -27,7 +27,24 @@ const experienceNames = {
   'deepspace': '深空探索'
 };
 
+// Without SMTP credentials there is nothing to authenticate with, so skip the
+// send instead of opening a doomed connection on every booking.
+const emailConfigured = () => Boolean(emailConfig.auth.user && emailConfig.auth.pass);
+
+// Booking fields are attacker-controlled and land inside an HTML email body.
+const escapeHtml = (value) =>
+  String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
 const sendBookingEmail = async (booking) => {
+  if (!emailConfigured()) {
+    console.warn('SMTP not configured — skipping booking email for', booking.email);
+    return false;
+  }
   try {
     const transporter = nodemailer.createTransport(emailConfig);
 
@@ -79,7 +96,7 @@ const sendBookingEmail = async (booking) => {
               <p>豪华太空旅游 · 预订确认</p>
             </div>
             <div class="content">
-              <p style="color: rgba(255,255,255,0.7);">尊敬的 <strong style="color: #fff;">${booking.guestName}</strong>，您的预订已成功记录。</p>
+              <p style="color: rgba(255,255,255,0.7);">尊敬的 <strong style="color: #fff;">${escapeHtml(booking.guestName)}</strong>，您的预订已成功记录。</p>
 
               <div class="booking-id">
                 <div style="color: rgba(255,255,255,0.5); font-size: 12px; margin-bottom: 5px;">预订编号</div>
@@ -92,17 +109,17 @@ const sendBookingEmail = async (booking) => {
               </div>
               <div class="detail">
                 <span class="detail-label">预订日期</span>
-                <span class="detail-value">${booking.date}</span>
+                <span class="detail-value">${escapeHtml(booking.date)}</span>
               </div>
               <div class="detail">
                 <span class="detail-label">人数</span>
-                <span class="detail-value">${booking.guests} 人</span>
+                <span class="detail-value">${escapeHtml(booking.guests)} 人</span>
               </div>
               <div class="detail">
                 <span class="detail-label">联系邮箱</span>
-                <span class="detail-value">${booking.email}</span>
+                <span class="detail-value">${escapeHtml(booking.email)}</span>
               </div>
-              ${booking.phone ? `<div class="detail"><span class="detail-label">联系电话</span><span class="detail-value">${booking.phone}</span></div>` : ''}
+              ${booking.phone ? `<div class="detail"><span class="detail-label">联系电话</span><span class="detail-value">${escapeHtml(booking.phone)}</span></div>` : ''}
 
               <div class="qr-section">
                 <h3>💚 微信扫码支付定金</h3>
@@ -139,47 +156,84 @@ const sendBookingEmail = async (booking) => {
   }
 };
 
-// Data file setup
-const dataFile = path.join(__dirname, '../data/bookings.json');
+// Data file setup — overridable so tests can run against a scratch file
+const dataFile = process.env.BOOKINGS_FILE
+  ? path.resolve(process.env.BOOKINGS_FILE)
+  : path.join(__dirname, '../data/bookings.json');
 
 if (!fs.existsSync(dataFile)) {
+  fs.mkdirSync(path.dirname(dataFile), { recursive: true });
   fs.writeFileSync(dataFile, JSON.stringify([], null, 2));
 }
 
 const readBookings = () => {
   const data = fs.readFileSync(dataFile, 'utf8');
-  return JSON.parse(data);
+  const parsed = JSON.parse(data);
+  if (!Array.isArray(parsed)) {
+    throw new Error(`Booking store at ${dataFile} does not contain a JSON array`);
+  }
+  return parsed;
 };
 
+// Write to a sibling temp file and rename: rename is atomic on the same
+// filesystem, so a crash mid-write leaves the previous store intact instead of
+// truncating it.
 const writeBookings = (bookings) => {
-  fs.writeFileSync(dataFile, JSON.stringify(bookings, null, 2));
+  const tmpFile = `${dataFile}.tmp`;
+  fs.writeFileSync(tmpFile, JSON.stringify(bookings, null, 2));
+  fs.renameSync(tmpFile, dataFile);
 };
+
+// Express 4 does not catch rejections from async handlers — an unhandled
+// rejection takes the whole process down on Node 15+. Funnel them to next().
+const asyncHandler = (fn) => (req, res, next) =>
+  Promise.resolve(fn(req, res, next)).catch(next);
 
 // GET all bookings
-router.get('/', (req, res) => {
+router.get('/', asyncHandler(async (req, res) => {
   const bookings = readBookings();
   res.json(bookings);
-});
+}));
 
 // PATCH update booking status
-router.patch('/:id/status', async (req, res) => {
+const VALID_STATUSES = ['pending', 'confirmed', 'cancelled'];
+
+router.patch('/:id/status', asyncHandler(async (req, res) => {
   const { status } = req.body;
+
+  if (!VALID_STATUSES.includes(status)) {
+    return res.status(400).json({
+      error: `status must be one of: ${VALID_STATUSES.join(', ')}`
+    });
+  }
+
   const bookings = readBookings();
   const booking = bookings.find(b => b.id === req.params.id);
   if (!booking) return res.status(404).json({ error: 'Not found' });
 
-  const wasConfirmed = booking.status === 'confirmed';
   booking.status = status;
+
+  // Send the confirmation once per booking, not every time the admin toggles
+  // back through 'confirmed'.
+  const shouldConfirm = status === 'confirmed' && !booking.confirmationSentAt;
+  if (shouldConfirm) {
+    booking.confirmationSentAt = new Date().toISOString();
+  }
+
   writeBookings(bookings);
 
-  if (status === 'confirmed' && !wasConfirmed) {
+  if (shouldConfirm) {
     sendConfirmationEmail(booking).catch(console.error);
   }
 
   res.json(booking);
-});
+}));
 
 const sendConfirmationEmail = async (booking) => {
+  if (!emailConfigured()) {
+    console.warn('SMTP not configured — skipping confirmation email for', booking.email);
+    return false;
+  }
   try {
     const transporter = nodemailer.createTransport(emailConfig);
     const fromEmail = process.env.FROM_EMAIL || emailConfig.auth.user;
@@ -228,7 +282,7 @@ const sendConfirmationEmail = async (booking) => {
               <p>ORBIT 太空旅游 · 您的星际旅程已锁定</p>
             </div>
             <div class="content">
-              <p style="color: rgba(255,255,255,0.7);">尊敬的 <strong style="color: #fff;">${booking.guestName}</strong>，好消息！您的预订已确认成功。</p>
+              <p style="color: rgba(255,255,255,0.7);">尊敬的 <strong style="color: #fff;">${escapeHtml(booking.guestName)}</strong>，好消息！您的预订已确认成功。</p>
 
               <div class="booking-id">
                 <div style="color: rgba(255,255,255,0.5); font-size: 12px; margin-bottom: 5px;">预订编号</div>
@@ -241,17 +295,17 @@ const sendConfirmationEmail = async (booking) => {
               </div>
               <div class="detail">
                 <span class="detail-label">预订日期</span>
-                <span class="detail-value">${booking.date}</span>
+                <span class="detail-value">${escapeHtml(booking.date)}</span>
               </div>
               <div class="detail">
                 <span class="detail-label">人数</span>
-                <span class="detail-value">${booking.guests} 人</span>
+                <span class="detail-value">${escapeHtml(booking.guests)} 人</span>
               </div>
               <div class="detail">
                 <span class="detail-label">联系邮箱</span>
-                <span class="detail-value">${booking.email}</span>
+                <span class="detail-value">${escapeHtml(booking.email)}</span>
               </div>
-              ${booking.phone ? `<div class="detail"><span class="detail-label">联系电话</span><span class="detail-value">${booking.phone}</span></div>` : ''}
+              ${booking.phone ? `<div class="detail"><span class="detail-label">联系电话</span><span class="detail-value">${escapeHtml(booking.phone)}</span></div>` : ''}
 
               <div class="qr-section">
                 <h3>💚 请尽快扫码支付定金</h3>
@@ -289,11 +343,31 @@ const sendConfirmationEmail = async (booking) => {
 // @tags Bookings
 // @param {object} body - Booking data
 // @return {object} Created booking object
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const VALID_EXPERIENCE_IDS = ['suborbital', 'orbital', 'deepspace'];
+
 router.post('/', bookingLimiter, async (req, res) => {
   const { experienceId, guestName, email, phone, guests, date } = req.body;
 
   if (!experienceId || !guestName || !email || !date) {
     return res.status(400).json({ error: 'Missing required fields' });
+  }
+
+  if (!EMAIL_PATTERN.test(String(email))) {
+    return res.status(400).json({ error: 'Invalid email address' });
+  }
+
+  if (!VALID_EXPERIENCE_IDS.includes(experienceId)) {
+    return res.status(400).json({ error: 'Unknown experienceId' });
+  }
+
+  const guestCount = Number(guests ?? 1);
+  if (!Number.isInteger(guestCount) || guestCount < 1) {
+    return res.status(400).json({ error: 'guests must be a positive integer' });
+  }
+
+  if (Number.isNaN(Date.parse(date))) {
+    return res.status(400).json({ error: 'Invalid date' });
   }
 
   const newBooking = {
@@ -302,7 +376,7 @@ router.post('/', bookingLimiter, async (req, res) => {
     guestName,
     email,
     phone: phone || '',
-    guests: guests || 1,
+    guests: guestCount,
     date,
     status: 'pending',
     createdAt: new Date().toISOString()

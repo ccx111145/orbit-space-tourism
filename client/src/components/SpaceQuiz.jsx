@@ -225,7 +225,9 @@ export default function SpaceQuiz({ t }) {
                     className="mb-8 p-4 bg-white/5 rounded-xl border border-white/10"
                   >
                     <div className="flex items-start gap-3">
-                      <span className={`text-lg ${selected === questions[currentQ].correct ? '💚' : '💡'}`} />
+                      <span className="text-lg">
+                        {selected === questions[currentQ].correct ? '💚' : '💡'}
+                      </span>
                       <div>
                         <div className="text-white/60 text-sm mb-1">
                           {selected === questions[currentQ].correct ? '回答正确！' : '解析'}

@@ -31,10 +31,12 @@ export default function PaymentModal({ isOpen, onClose, onSuccess, bookingData }
     if (!refNo.trim()) return;
     setPaid(true);
     setTimeout(() => {
+      // onSuccess first: onClose() clears the parent's booking state, which the
+      // success handler needs to read.
+      if (onSuccess) onSuccess();
       onClose();
       setPaid(false);
       setRefNo('');
-      if (onSuccess) onSuccess();
     }, 3000);
   };
 

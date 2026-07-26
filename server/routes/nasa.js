@@ -50,7 +50,10 @@ async function refreshCache() {
   }
 }
 
-refreshCache();
+// Skip the import-time warm-up under test so the suite makes no network calls.
+if (process.env.NODE_ENV !== 'test') {
+  refreshCache();
+}
 
 router.get('/apod', async (req, res) => {
   if (Date.now() - cache.updatedAt > CACHE_MS) {

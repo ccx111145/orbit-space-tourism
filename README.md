@@ -5,105 +5,149 @@
 ## 🚀 快速开始
 
 ### 环境要求
-- Node.js >= 18.0.0
+- Node.js >= 18.0.0 (依赖内置 `fetch`)
 - npm >= 9.0.0
 
 ### 安装
 
+仓库分为四个 npm 包：根目录（编排脚本）、`client/`、`server/`、`tests/`。
+每个都需要安装依赖，根目录提供了一键脚本：
+
 ```bash
-# 克隆项目
-cd G:\新系统\orbit
+git clone <repo-url>
+cd orbit-space-tourism
 
-# 安装后端依赖
-cd server && npm install
+# 一次性安装全部四个包的依赖
+npm run install:all
+```
 
-# 安装前端依赖
-cd ../client && npm install
+或手动分别安装：
+
+```bash
+npm install                      # 根目录：concurrently
+npm install --prefix server      # 后端
+npm install --prefix client      # 前端
+npm install --prefix tests       # 测试
 ```
 
 ### 配置
 
-复制 `.env.example` 为 `.env` 并填写配置：
+复制 `.env.example` 为仓库**根目录**的 `.env`：
 
 ```bash
-# 后端配置
-cp server/.env.example server/.env
+cp .env.example .env
 ```
 
-配置项说明：
+后端通过 `server/app.js` 以相对路径加载根目录的 `.env`，因此无论从仓库根目录
+还是 `server/` 启动都能读到。
+
 | 变量 | 说明 | 默认值 |
 |------|------|--------|
-| `SMTP_HOST` | 邮件服务器地址 | smtp.qq.com |
-| `SMTP_PORT` | 邮件服务器端口 | 587 |
+| `PORT` | 后端端口 | `3001` |
+| `NODE_ENV` | `development` / `production` / `test` | `development` |
+| `BOOKINGS_FILE` | 预订数据存储路径 | `server/data/bookings.json` |
+| `TRUST_PROXY` | 反向代理信任设置（express `trust proxy` 语法） | 未设置 |
+| `SMTP_HOST` | 邮件服务器地址 | `smtp.qq.com` |
+| `SMTP_PORT` | 邮件服务器端口 | `587` |
 | `SMTP_USER` | 发件邮箱 | - |
 | `SMTP_PASS` | 邮箱授权码 | - |
-| `FROM_EMAIL` | 发件人地址 | - |
-| `PORT` | 后端端口 | 3001 |
+| `FROM_EMAIL` | 发件人地址 | 同 `SMTP_USER` |
+| `MINIMAX_API_KEY` | AI 领航员所用的 MiniMax 密钥 | - |
+
+未配置 `SMTP_USER` / `SMTP_PASS` 时会**跳过发信**并打印一条警告，预订接口本身
+仍可正常使用。未配置 `MINIMAX_API_KEY` 时 `/api/ai/chat` 会返回错误，前端 AI
+领航员会自动回退到内置的本地应答。
 
 ### 运行
 
 ```bash
-# 终端1：启动后端 (http://localhost:3001)
-cd server && npm start
+# 同时启动前后端
+npm run dev
 
-# 终端2：启动前端开发服务器 (http://localhost:5173)
-cd client && npm run dev
+# 或分别启动
+npm run server    # 后端 http://localhost:3001
+npm run client    # 前端 http://localhost:5173
 ```
 
-访问 http://localhost:5173
+访问 http://localhost:5173 （Vite 会把 `/api` 代理到 `:3001`）
+
+### 测试
+
+```bash
+npm test          # 根目录，等价于 tests/ 里的 vitest run
+```
+
+测试通过 supertest 在进程内直接驱动 Express app，无需先启动服务器。
+`vitest.config.js` 会把 `BOOKINGS_FILE` 指向临时文件，因此不会污染
+`server/data/bookings.json`；`NODE_ENV=test` 时限流中间件也会自动让行。
 
 ### 构建生产版本
 
 ```bash
-cd client && npm run build
-# 构建产物在 client/dist/
+npm run build     # 产物在 client/dist/
 ```
+
+设置 `NODE_ENV=production` 后，后端会直接托管 `client/dist/` 的静态文件并对
+非 API 路径回退到 `index.html`。
 
 ## 📁 项目结构
 
 ```
-orbit/
-├── client/                    # React前端
+orbit-space-tourism/
+├── client/                    # React 前端
 │   ├── src/
-│   │   ├── components/        # React组件 (30+个)
-│   │   ├── pages/             # 页面级组件 (待建设)
+│   │   ├── components/        # React 组件 (30 个)
+│   │   ├── assets/            # 经 Vite 处理的图片资源
 │   │   ├── App.jsx            # 路由和主布局
-│   │   └── main.jsx           # 入口
-│   ├── public/                # 静态资源
-│   ├── dist/                  # 生产构建产物
+│   │   ├── main.jsx           # 入口 (BrowserRouter)
+│   │   └── index.css          # Tailwind 入口 + 全局样式
+│   ├── public/                # 原样拷贝的静态资源 (manifest, sw.js, 二维码)
 │   ├── index.html
-│   ├── package.json
-│   ├── vite.config.js         # Vite配置 (代理API到:3001)
-│   └── tailwind.config.js     # Tailwind配置
+│   ├── vite.config.js         # Vite 配置 (代理 /api 到 :3001)
+│   └── tailwind.config.js
 │
-├── server/                    # Express后端
-│   ├── index.js               # 服务器入口
+├── server/                    # Express 后端
+│   ├── app.js                 # 组装并导出 Express app (供测试复用)
+│   ├── index.js               # 仅负责 listen
 │   ├── routes/
-│   │   ├── bookings.js        # 预订API
-│   │   ├── experiences.js     # 体验套餐API
-│   │   ├── iss.js             # ISS追踪API
-│   │   └── nasa.js            # NASA APOD API
-│   ├── data/
-│   │   ├── bookings.json      # 预订数据存储
-│   │   └── wechat-qr.png      # 微信收款码
-│   └── package.json
+│   │   ├── bookings.js        # 预订 API + 邮件通知
+│   │   ├── experiences.js     # 体验套餐 API
+│   │   ├── iss.js             # ISS 追踪 API (带服务端缓存)
+│   │   ├── nasa.js            # NASA APOD API (带 1 小时缓存)
+│   │   └── ai.js              # AI 助手 API (转发 MiniMax)
+│   ├── middleware/rateLimit.js
+│   └── data/
+│       ├── bookings.json      # 预订数据存储
+│       └── wechat-qr.png      # 微信收款码
 │
-├── package.json               # 根目录workspace配置
-├── SPEC.md                    # 系统规格文档
-└── README.md                  # 本文件
+├── tests/                     # Vitest + supertest 接口测试
+├── .env.example
+└── package.json               # 根目录编排脚本
 ```
 
 ## 🛠️ 技术栈
 
 | 层级 | 技术 |
 |------|------|
-| 前端框架 | React 18 + Vite |
-| 样式 | Tailwind CSS |
-| 动画 | Framer Motion |
-| 3D地球 | Three.js + Cesium |
-| 后端 | Node.js + Express |
-| 数据库 | JSON文件存储 |
-| 邮件 | Nodemailer (QQ SMTP) |
+| 前端框架 | React 18 + Vite 5 |
+| 路由 | React Router 6 |
+| 样式 | Tailwind CSS 3 |
+| 动画 | Framer Motion 10 |
+| 3D 地球 | Three.js (`InteractiveGlobe`，含 OrbitControls) |
+| 后端 | Node.js + Express 4 |
+| 数据存储 | JSON 文件 |
+| 邮件 | Nodemailer |
+| API 文档 | swagger-jsdoc + swagger-ui-express |
+| 测试 | Vitest + supertest |
+
+## 🖥️ 前端路由
+
+| 路径 | 说明 |
+|------|------|
+| `/` | 首页（全部展示区块） |
+| `/experience/:id` | 体验详情页 |
+| `/admin` | 预订管理面板 |
+| `*` | 404 页面 |
 
 ## 📡 API 接口
 
@@ -112,16 +156,33 @@ orbit/
 http://localhost:3001/api
 ```
 
+交互式文档：http://localhost:3001/api-docs （OpenAPI JSON：`/api-docs.json`）
+
 ### 接口列表
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| `GET` | `/experiences` | 获取体验套餐列表 |
-| `GET` | `/bookings` | 获取所有预订 (管理) |
-| `POST` | `/bookings` | 创建新预订 |
-| `PATCH` | `/bookings/:id/status` | 更新预订状态 |
-| `GET` | `/iss` | 获取ISS当前位置 |
-| `GET` | `/nasa/apod` | 获取NASA每日天文图片 |
+| `GET` | `/api/health` | 健康检查 |
+| `GET` | `/api/experiences` | 获取体验套餐列表 |
+| `GET` | `/api/bookings` | 获取所有预订 (管理) |
+| `POST` | `/api/bookings` | 创建新预订 |
+| `PATCH` | `/api/bookings/:id/status` | 更新预订状态 |
+| `GET` | `/api/iss/position` | 获取ISS当前位置 |
+| `GET` | `/api/nasa/apod` | 获取NASA每日天文图片 |
+| `POST` | `/api/ai/chat` | AI 领航员对话 |
+| `GET` | `/api/ai/sessions/:sessionId` | 会话历史（占位实现） |
+
+未匹配的 `/api/*` 路径统一返回 JSON 格式的 404。
+
+### 限流
+
+| 范围 | 限制 |
+|------|------|
+| 全部 `/api` | 200 次 / 15 分钟 |
+| `POST /api/bookings` | 10 次 / 分钟 |
+| `POST /api/ai/chat` | 5 次 / 分钟 |
+
+`NODE_ENV=test` 时全部限流让行。
 
 ### 预订数据模型
 
@@ -139,21 +200,37 @@ http://localhost:3001/api
 }
 ```
 
+`POST /api/bookings` 会校验必填字段、邮箱格式、`experienceId` 取值、
+`guests` 为正整数以及 `date` 可解析，任一不通过返回 `400`。
+`PATCH .../status` 只接受上述三种状态值。
+
+### 套餐定价
+
+| id | 名称 | 价格 (人民币) | 时长 |
+|----|------|--------------|------|
+| `suborbital` | 亚轨道探险 | 150,000 | 2小时 |
+| `orbital` | 轨道漫步 | 580,000 | 7天 |
+| `deepspace` | 深空探索 | 2,500,000 | 30天 |
+
+定金为总价的 30%，在预订确认邮件中以微信收款码形式展示。
+
 ## 🎯 功能列表
 
-- [x] 首页Hero + 3D地球动画 (Cesium)
-- [x] 三种太空体验套餐展示
+- [x] 首页 Hero + 视差背景
+- [x] Three.js 交互式 3D 地球（发射场标记）
+- [x] 三种太空体验套餐展示与对比
 - [x] 在线预订表单 + 邮件确认
-- [x] 微信收款码支付
+- [x] 微信收款码支付流程 + 登机牌
 - [x] 会员等级系统
-- [x] 订座流程 (BoardingPass / SeatSelection)
-- [x] ISS实时追踪
-- [x] NASA每日天文图片
+- [x] 选座流程 (SeatSelection)
+- [x] ISS 实时追踪（Canvas 绘制）
+- [x] NASA 每日天文图片
 - [x] 太空天气预报
 - [x] 多语言切换 (中/英)
-- [x] AI导航助手
+- [x] AI 导航助手（MiniMax，含本地兜底）
 - [x] 太空知识问答游戏
 - [x] 沉浸式背景音乐
+- [x] 预订管理面板 (`/admin`)
 
 ## 🔧 部署
 
@@ -162,7 +239,7 @@ http://localhost:3001/api
 ```bash
 cd server
 npm install -g pm2
-pm2 start index.js --name orbit-server
+NODE_ENV=production pm2 start index.js --name orbit-server
 pm2 save
 pm2 startup
 ```
@@ -176,7 +253,7 @@ server {
 
     # 前端静态文件
     location / {
-        root /path/to/orbit/client/dist;
+        root /path/to/orbit-space-tourism/client/dist;
         try_files $uri $uri/ /index.html;
     }
 
@@ -184,35 +261,38 @@ server {
     location /api {
         proxy_pass http://localhost:3001;
         proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     }
 }
 ```
 
-### Docker (可选)
+部署在 nginx 之后时请设置 `TRUST_PROXY=1`，否则 express-rate-limit 会把所有
+请求都算到代理的 IP 上，导致限流对全体用户共享同一个额度。
 
-```dockerfile
-# server/Dockerfile
-FROM node:18-alpine
-WORKDIR /app
-COPY package*.json ./
-RUN npm ci --only=production
-COPY . .
-EXPOSE 3001
-CMD ["node", "index.js"]
-```
+生产环境请同时修改 `server/app.js` 中 CORS 的 `origin` 白名单
+（当前硬编码为 `https://your-domain.com`）。
 
 ## 📝 开发笔记
 
-### 已知问题
-- Cesium 需要配置 `CESIUM_BASE_URL` 才能正确加载离子资源
-- 微信收款码为静态图片，需手动替换为实际收款码
+### 已知限制
 
-### 性能优化
-- 大图片使用懒加载
-- Cesium 地球组件使用 `React.lazy` 延迟加载
-- 预订数据建议定期备份
+- **`/api/bookings` 没有任何鉴权**：任何人都能读取全部预订及其中的姓名、
+  邮箱、电话，也能修改预订状态。`/admin` 面板同样没有登录保护。上线前必须
+  在这些接口前加上鉴权。
+- **JSON 文件存储没有并发控制**：预订写入是「读取整个文件 → 追加 → 覆盖写回」，
+  并发请求可能丢失数据。数据量增长后建议换成真正的数据库。
+- 微信收款码 (`server/data/wechat-qr.png`) 为占位图片，需替换为实际收款码。
+- ISS / NASA 接口依赖第三方服务，不可用时分别回退到默认坐标和 `503`。
+- 前端为单文件打包，产物约 1 MB（gzip 约 280 KB），尚未做代码分割。
+- 测试只覆盖后端接口，前端组件没有测试；后端为 CommonJS 而测试为 ESM，
+  v8 覆盖率无法穿透 `require` 链，因此没有提供 coverage 脚本。
+
+### 性能说明
+
+- ISS 追踪每 10 秒轮询一次，标签页隐藏时自动暂停，以免耗尽 `/api` 的共享限流额度。
+- NASA APOD 在服务端缓存 1 小时，ISS 位置在服务端每 4 秒刷新一次。
+- 预订数据建议定期备份。
 
 ## 📄 许可证
 

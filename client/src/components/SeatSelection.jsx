@@ -106,7 +106,7 @@ export default function SeatSelection({ onSelect, selectedSeat }) {
                   </div>
                   <div className="text-right">
                     <span className="block text-white/40 text-xs mb-1">升级附加费</span>
-                    <span className="font-mono text-stellar-gold">+\${selectedSeat.price.toLocaleString()}</span>
+                    <span className="font-mono text-stellar-gold">+¥{selectedSeat.price.toLocaleString()}</span>
                   </div>
                 </div>
                 <p className="text-white/60 text-sm leading-relaxed mb-6">

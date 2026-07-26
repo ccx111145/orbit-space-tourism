@@ -13,7 +13,7 @@ import LaunchCountdown from './components/LaunchCountdown';
 import Testimonials from './components/Testimonials';
 import FAQ from './components/FAQ';
 import Wishlist from './components/Wishlist';
-import LanguageSwitcher, { translations } from './components/LanguageSwitcher';
+import { useLanguage } from './components/LanguageSwitcher';
 import SpaceQuiz from './components/SpaceQuiz';
 import ExperienceComparison from './components/ExperienceComparison';
 import InteractiveGlobe from './components/InteractiveGlobe';
@@ -28,6 +28,8 @@ import PaymentModal from './components/PaymentModal';
 import BoardingPass from './components/BoardingPass';
 import NasaAPOD from './components/NasaAPOD';
 import AINavigator from './components/AINavigator';
+import AdminPanel from './components/AdminPanel';
+import ErrorBoundary from './components/ErrorBoundary';
 
 function PageNotFound() {
   const navigate = useNavigate();
@@ -58,7 +60,7 @@ function PageNotFound() {
   );
 }
 
-function HomePage({ experiences, loading, onBooking, t, lang, setLang, setBookingExperience, paymentModal, setPaymentModal, showBoardingPass, setShowBoardingPass }) {
+function HomePage({ experiences, loading, onBooking, t, lang, setLang, setBookingExperience, paymentModal, setPaymentModal, showBoardingPass, setShowBoardingPass, confirmedBooking, onPaymentSuccess }) {
   return (
     <div className="min-h-screen bg-deep-space">
       <Header t={t} lang={lang} setLang={setLang} />
@@ -86,13 +88,13 @@ function HomePage({ experiences, loading, onBooking, t, lang, setLang, setBookin
       <PaymentModal
         isOpen={paymentModal !== null}
         onClose={() => setPaymentModal(null)}
-        onSuccess={() => setShowBoardingPass(true)}
+        onSuccess={onPaymentSuccess}
         bookingData={paymentModal}
       />
       <BoardingPass
         isOpen={showBoardingPass}
         onClose={() => setShowBoardingPass(false)}
-        bookingData={paymentModal}
+        bookingData={confirmedBooking}
       />
       <AINavigator />
     </div>
@@ -105,7 +107,10 @@ function App() {
   const [bookingExperience, setBookingExperience] = useState(null);
   const [paymentModal, setPaymentModal] = useState(null);
   const [showBoardingPass, setShowBoardingPass] = useState(false);
-  const langSwitcher = LanguageSwitcher();
+  // PaymentModal clears paymentModal on close, so the boarding pass keeps its
+  // own copy of the booking it was issued for.
+  const [confirmedBooking, setConfirmedBooking] = useState(null);
+  const langSwitcher = useLanguage();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -115,13 +120,24 @@ function App() {
   const fetchExperiences = async () => {
     try {
       const res = await fetch('/api/experiences');
+      if (!res.ok) throw new Error(`/api/experiences returned ${res.status}`);
       const data = await res.json();
-      setExperiences(data);
-      setLoading(false);
+      // A rate-limited or failing request still returns parseable JSON — an
+      // error object, not an array. Rendering that would crash the page.
+      setExperiences(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Failed to fetch experiences:', error);
+      setExperiences([]);
+    } finally {
       setLoading(false);
     }
+  };
+
+  // PaymentModal calls onClose() before onSuccess(), which nulls paymentModal.
+  // Capture the booking here so the boarding pass still has it.
+  const handlePaymentSuccess = () => {
+    setConfirmedBooking(prev => paymentModal ?? prev);
+    setShowBoardingPass(true);
   };
 
   const handleBooking = async (bookingData) => {
@@ -141,21 +157,52 @@ function App() {
   };
 
   useEffect(() => {
-    if (bookingExperience) {
-      navigate('/');
-      setTimeout(() => {
-        const el = document.getElementById('预订');
-        if (el) el.scrollIntoView({ behavior: 'smooth' });
-      }, 100);
-    }
+    if (!bookingExperience) return;
+    navigate('/');
+    const timer = setTimeout(() => {
+      const el = document.getElementById('预订');
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+    }, 100);
+    // Reset so selecting the same wishlist item again re-triggers the scroll.
+    setBookingExperience(null);
+    return () => clearTimeout(timer);
   }, [bookingExperience, navigate]);
 
   return (
-    <Routes>
-      <Route path="/" element={<HomePage experiences={experiences} loading={loading} onBooking={handleBooking} t={langSwitcher.t} lang={langSwitcher.lang} setLang={langSwitcher.setLang} setBookingExperience={setBookingExperience} paymentModal={paymentModal} setPaymentModal={setPaymentModal} />} />
-      <Route path="/experience/:id" element={<ExperienceDetail />} />
-      <Route path="*" element={<PageNotFound />} />
-    </Routes>
+    <ErrorBoundary>
+      <Routes>
+        <Route
+          path="/"
+          element={
+            <HomePage
+              experiences={experiences}
+              loading={loading}
+              onBooking={handleBooking}
+              t={langSwitcher.t}
+              lang={langSwitcher.lang}
+              setLang={langSwitcher.setLang}
+              setBookingExperience={setBookingExperience}
+              paymentModal={paymentModal}
+              setPaymentModal={setPaymentModal}
+              showBoardingPass={showBoardingPass}
+              setShowBoardingPass={setShowBoardingPass}
+              confirmedBooking={confirmedBooking}
+              onPaymentSuccess={handlePaymentSuccess}
+            />
+          }
+        />
+        <Route path="/experience/:id" element={<ExperienceDetail />} />
+        <Route
+          path="/admin"
+          element={
+            <div className="min-h-screen bg-deep-space">
+              <AdminPanel defaultOpen />
+            </div>
+          }
+        />
+        <Route path="*" element={<PageNotFound />} />
+      </Routes>
+    </ErrorBoundary>
   );
 }
 

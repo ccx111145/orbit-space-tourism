@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+// Imported so Vite fingerprints and emits the file; a raw /src/assets path
+// resolves in dev but 404s in the production build.
+import zhangMingyuanAvatar from '../assets/zhang-mingyuan.jpg';
 
 const stories = [
   {
@@ -7,7 +10,7 @@ const stories = [
     title: '8分钟的永恒',
     author: '张明远',
     role: '企业家',
-    avatar: '/src/assets/zhang-mingyuan.jpg',
+    avatar: zhangMingyuanAvatar,
     experience: 'suborbital',
     date: '2026年4月',
     readTime: '8分钟',

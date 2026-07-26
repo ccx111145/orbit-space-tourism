@@ -23,7 +23,14 @@ export default function LaunchCountdown({ t }) {
       const diff = mission.date - now;
 
       if (diff <= 0) {
-        setCurrentMission((prev) => (prev + 1) % missions.length);
+        // Only advance if some mission is still ahead, otherwise the effect
+        // re-runs on every state change and spins forever.
+        const hasUpcoming = missions.some((m) => m.date - now > 0);
+        if (hasUpcoming) {
+          setCurrentMission((prev) => (prev + 1) % missions.length);
+        } else {
+          setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+        }
         return;
       }
 

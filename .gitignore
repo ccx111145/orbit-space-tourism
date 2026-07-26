@@ -5,3 +5,7 @@ dist/
 .DS_Store
 Thumbs.db
 server/data/bookings.json.bak
+
+# Scratch data file written by the test suite (see tests/vitest.config.js)
+tests/.tmp/
+server/data/bookings.json.tmp

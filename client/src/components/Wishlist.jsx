@@ -31,9 +31,15 @@ export default function Wishlist({ onAddToBooking }) {
   const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
-    const saved = localStorage.getItem('orbit-wishlist');
-    if (saved) {
-      setWishlist(JSON.parse(saved));
+    try {
+      const saved = localStorage.getItem('orbit-wishlist');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        // Corrupt or hand-edited storage must not take the page down.
+        if (Array.isArray(parsed)) setWishlist(parsed);
+      }
+    } catch (e) {
+      console.warn('Discarding unreadable wishlist from localStorage:', e.message);
     }
     setIsLoaded(true);
   }, []);

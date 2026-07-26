@@ -60,8 +60,8 @@ function BookingRow({ booking, onStatusChange }) {
   );
 }
 
-export default function AdminPanel() {
-  const [isOpen, setIsOpen] = useState(false);
+export default function AdminPanel({ defaultOpen = false }) {
+  const [isOpen, setIsOpen] = useState(defaultOpen);
   const [bookings, setBookings] = useState([]);
   const [filter, setFilter] = useState('all');
   const [loading, setLoading] = useState(true);
@@ -74,24 +74,33 @@ export default function AdminPanel() {
     setLoading(true);
     try {
       const res = await fetch('/api/bookings');
+      if (!res.ok) throw new Error(`/api/bookings returned ${res.status}`);
       const data = await res.json();
-      setBookings(data.reverse());
+      // An error body is valid JSON but not an array — reversing/mapping it
+      // would blank the panel with no explanation.
+      setBookings(Array.isArray(data) ? [...data].reverse() : []);
     } catch (e) {
-      console.warn('Admin fetch failed');
+      console.warn('Admin fetch failed:', e.message);
+      setBookings([]);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   const changeStatus = async (bookingId, newStatus) => {
     try {
-      await fetch(`/api/bookings/${bookingId}/status`, {
+      const res = await fetch(`/api/bookings/${bookingId}/status`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: newStatus })
       });
-      fetchBookings();
+      if (!res.ok) throw new Error(`status update returned ${res.status}`);
+      await fetchBookings();
     } catch (e) {
-      console.warn('Status update failed');
+      console.warn('Status update failed:', e.message);
+      // Re-sync so the UI shows the server's actual state rather than a
+      // change that never landed.
+      await fetchBookings();
     }
   };
 

@@ -29,7 +29,6 @@ export default function Hero({ t }) {
           backgroundPosition: 'center',
           backgroundAttachment: 'fixed',
           x: mousePos.x * 0.5,
-          y: mousePos.y * 0.5,
           y: yParallax
         }}
       />

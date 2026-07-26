@@ -11,11 +11,5 @@ export default defineConfig({
         changeOrigin: true
       }
     }
-  },
-  optimizeDeps: {
-    include: ['cesium']
-  },
-  define: {
-    CESIUM_BASE_URL: JSON.stringify('cesium/Build/Cesium')
   }
 });

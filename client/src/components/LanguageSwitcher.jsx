@@ -1,5 +1,4 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useState, useEffect } from 'react';
 
 const translations = {
   zh: {
@@ -174,24 +173,26 @@ const translations = {
   }
 };
 
-export default function LanguageSwitcher() {
+// A hook, not a component: it returns a plain object rather than JSX. Naming it
+// `use*` keeps the rules of hooks enforceable — calling it `LanguageSwitcher()`
+// registered its hooks on the caller's fiber and tripped react-refresh.
+export function useLanguage() {
   const [lang, setLang] = useState('zh');
-  const [showDropdown, setShowDropdown] = useState(false);
 
   useEffect(() => {
     const saved = localStorage.getItem('orbit-lang');
-    if (saved) {
+    if (saved && translations[saved]) {
       setLang(saved);
     }
   }, []);
 
   const changeLang = (newLang) => {
+    if (!translations[newLang]) return;
     setLang(newLang);
     localStorage.setItem('orbit-lang', newLang);
-    setShowDropdown(false);
   };
 
-  return { t: translations[lang], lang, setLang: changeLang, showDropdown, setShowDropdown, translations };
+  return { t: translations[lang], lang, setLang: changeLang };
 }
 
 export { translations };

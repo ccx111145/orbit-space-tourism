@@ -314,7 +314,9 @@ export default function InteractiveGlobe({ t }) {
       renderer.render(scene, camera);
     };
 
-    requestAnimationFrame(animate);
+    // Capture the first frame's id too: if cleanup runs before that frame ever
+    // executes (StrictMode's double mount), an uncancelled loop is left behind.
+    animId = requestAnimationFrame(animate);
 
     const flyToSiteFn = (siteName) => {
       const site = launchSites.find(s => s.name === siteName);

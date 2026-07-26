@@ -1,11 +1,16 @@
 import { defineConfig } from 'vitest/config';
-import react from '@vitejs/plugin-react';
 
 export default defineConfig({
-  plugins: [react()],
   test: {
     environment: 'node',
     globals: true,
     include: ['**/*.test.js'],
+    // Point the booking store at a scratch file so the suite never mutates
+    // server/data/bookings.json. Set here because routes/bookings.js reads it
+    // at module load, before any test body runs.
+    env: {
+      NODE_ENV: 'test',
+      BOOKINGS_FILE: './.tmp/bookings.test.json',
+    },
   },
 });

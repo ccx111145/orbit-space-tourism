@@ -68,9 +68,34 @@ export default function ISSTracker({ t }) {
       }
     };
 
-    fetchISS();
-    const interval = setInterval(fetchISS, 4000);
-    return () => clearInterval(interval);
+    // 10s rather than 4s: the shared /api limiter allows ~13 req/min, and a 4s
+    // poll alone exceeded that and started 429-ing the whole page. Polling also
+    // pauses while the tab is hidden.
+    let interval = null;
+
+    const start = () => {
+      if (interval) return;
+      fetchISS();
+      interval = setInterval(fetchISS, 10000);
+    };
+
+    const stop = () => {
+      clearInterval(interval);
+      interval = null;
+    };
+
+    const onVisibilityChange = () => {
+      if (document.hidden) stop();
+      else start();
+    };
+
+    if (!document.hidden) start();
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    return () => {
+      stop();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, []);
 
   /* Canvas 绘制 */
@@ -86,8 +111,14 @@ export default function ISSTracker({ t }) {
       const h = rect.height;
       if (w === 0 || h === 0) { animRef.current = requestAnimationFrame(draw); return; }
 
-      canvas.width = w * dpr;
-      canvas.height = h * dpr;
+      // Assigning canvas.width/height reallocates the backing store and clears
+      // it, so only do it when the size actually changed.
+      const targetW = Math.round(w * dpr);
+      const targetH = Math.round(h * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       const pad = 20;

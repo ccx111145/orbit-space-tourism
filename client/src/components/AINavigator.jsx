@@ -9,6 +9,7 @@ export default function AINavigator() {
   const [inputVal, setInputVal] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef(null);
+  const sessionIdRef = useRef(`orbit-${Math.random().toString(36).slice(2)}`);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -18,32 +19,48 @@ export default function AINavigator() {
     scrollToBottom();
   }, [messages, isTyping]);
 
-  // 模拟 AI/DeepSeek 接口回复逻辑
+  // 本地兜底应答：后端未配置 MINIMAX_API_KEY 或接口不可用时使用
+  const localReply = (userMessage) => {
+    if (userMessage.includes("晕") || userMessage.includes("身体") || userMessage.includes("体检")) {
+      return "不用担心。Orbit 的所有航天器均配备了先进的重力补偿系统和医疗级减震座椅。我们的亚轨道旅行仅需简单的常规体检，而在您出发前的一周，还会进行专业的失重适应性训练。";
+    }
+    if (userMessage.includes("价格") || userMessage.includes("钱")) {
+      return "我们的探索之旅分为三个梯队：亚轨道探险起始于 150万人民币，轨道漫步起始于 580万人民币，而最顶级的深空探索则是 2500万人民币起。每个席位都包含尊享的行前训练和VIP保险。";
+    }
+    if (userMessage.includes("张明远")) {
+      return "张明远先生是我们的首批亚轨道旅客之一。正如他所说，8分钟的失重让他看到了不一样的世界。他的随行影像和旅行日记您可以在我们的【旅客故事】板块详细了解。";
+    }
+    return `这是一个极其富有探索精神的问题！关于 "${userMessage}" ，我们 Orbit 使用了最前沿的航天科技和深空维生系统来保障每位旅客的绝对安全。如果您需要深入了解，我可以为您预约一位高级航天顾问。`;
+  };
+
   const handleSend = async () => {
-    if (!inputVal.trim()) return;
+    if (!inputVal.trim() || isTyping) return;
 
     const userMessage = inputVal;
+    const history = [...messages, { role: 'user', content: userMessage }];
+
     setInputVal('');
-    setMessages(prev => [...prev, { role: 'user', content: userMessage }]);
+    setMessages(history);
     setIsTyping(true);
 
-    // 模拟网络延迟和"思考"过程
-    setTimeout(() => {
-      let reply = "抱歉，由于星际通信干扰，我未能理解您的指令。";
+    let reply;
+    try {
+      const res = await fetch('/api/ai/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: history, sessionId: sessionIdRef.current }),
+      });
+      if (!res.ok) throw new Error(`AI endpoint returned ${res.status}`);
+      const data = await res.json();
+      reply = data.reply;
+      if (!reply) throw new Error('AI endpoint returned no reply');
+    } catch (e) {
+      console.warn('AI navigator falling back to local replies:', e.message);
+      reply = localReply(userMessage);
+    }
 
-      if (userMessage.includes("晕") || userMessage.includes("身体") || userMessage.includes("体检")) {
-        reply = "不用担心。Orbit 的所有航天器均配备了先进的重力补偿系统和医疗级减震座椅。我们的亚轨道旅行仅需简单的常规体检，而在您出发前的一周，还会进行专业的失重适应性训练。";
-      } else if (userMessage.includes("价格") || userMessage.includes("钱")) {
-        reply = "我们的探索之旅分为三个梯队：亚轨道探险起始于 150万人民币，轨道漫步起始于 580万人民币，而最顶级的深空探索则是 2500万人民币起。每个席位都包含尊享的行前训练和VIP保险。";
-      } else if (userMessage.includes("张明远")) {
-        reply = "张明远先生是我们的首批亚轨道旅客之一。正如他所说，8分钟的失重让他看到了不一样的世界。他的随行影像和旅行日记您可以在我们的【旅客故事】板块详细了解。";
-      } else {
-        reply = `这是一个极其富有探索精神的问题！关于 "${userMessage}" ，我们 Orbit 使用了最前沿的航天科技和深空维生系统来保障每位旅客的绝对安全。如果您需要深入了解，我可以为您预约一位高级航天顾问。`;
-      }
-
-      setMessages(prev => [...prev, { role: 'assistant', content: reply }]);
-      setIsTyping(false);
-    }, 1500 + Math.random() * 1000); // 1.5s - 2.5s 延迟
+    setMessages(prev => [...prev, { role: 'assistant', content: reply }]);
+    setIsTyping(false);
   };
 
   const handleKeyPress = (e) => {
@@ -86,7 +103,7 @@ export default function AINavigator() {
                   <div className="w-2 h-2 rounded-full bg-stellar-gold animate-pulse" />
                 </div>
                 <div>
-                  <h3 className="font-orbitron text-sm font-bold tracking-widest text-stellar-gold uppercase">DeepSeek-Orbit</h3>
+                  <h3 className="font-orbitron text-sm font-bold tracking-widest text-stellar-gold uppercase">ORBIT AI</h3>
                   <p className="font-mono text-[9px] text-white/40 tracking-widest uppercase">Intelligent Navigator</p>
                 </div>
               </div>
@@ -145,7 +162,7 @@ export default function AINavigator() {
                 </button>
               </div>
               <div className="text-center mt-3">
-                <span className="font-mono text-[9px] text-white/20 tracking-widest uppercase">Powered by DeepSeek AI</span>
+                <span className="font-mono text-[9px] text-white/20 tracking-widest uppercase">Orbit Intelligent Navigator</span>
               </div>
             </div>
           </motion.div>
