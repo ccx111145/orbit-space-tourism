@@ -346,14 +346,21 @@ const sendConfirmationEmail = async (booking) => {
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const VALID_EXPERIENCE_IDS = ['suborbital', 'orbital', 'deepspace'];
 
-router.post('/', bookingLimiter, async (req, res) => {
+const MAX_GUESTS = 20;
+const MAX_NAME_LENGTH = 100;
+const MAX_PHONE_LENGTH = 32;
+const MAX_EMAIL_LENGTH = 254; // RFC 5321 limit
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_LEAD_TIME_MS = 3 * 365 * ONE_DAY_MS;
+
+router.post('/', bookingLimiter, asyncHandler(async (req, res) => {
   const { experienceId, guestName, email, phone, guests, date } = req.body;
 
   if (!experienceId || !guestName || !email || !date) {
     return res.status(400).json({ error: 'Missing required fields' });
   }
 
-  if (!EMAIL_PATTERN.test(String(email))) {
+  if (String(email).length > MAX_EMAIL_LENGTH || !EMAIL_PATTERN.test(String(email))) {
     return res.status(400).json({ error: 'Invalid email address' });
   }
 
@@ -361,13 +368,34 @@ router.post('/', bookingLimiter, async (req, res) => {
     return res.status(400).json({ error: 'Unknown experienceId' });
   }
 
+  // Upper bounds as well as lower: without them a booking for 10^9 guests or a
+  // departure in the year 3000 is accepted and stored.
   const guestCount = Number(guests ?? 1);
-  if (!Number.isInteger(guestCount) || guestCount < 1) {
-    return res.status(400).json({ error: 'guests must be a positive integer' });
+  if (!Number.isInteger(guestCount) || guestCount < 1 || guestCount > MAX_GUESTS) {
+    return res.status(400).json({
+      error: `guests must be an integer between 1 and ${MAX_GUESTS}`
+    });
   }
 
-  if (Number.isNaN(Date.parse(date))) {
+  if (String(guestName).trim().length === 0 || String(guestName).length > MAX_NAME_LENGTH) {
+    return res.status(400).json({
+      error: `guestName must be between 1 and ${MAX_NAME_LENGTH} characters`
+    });
+  }
+
+  if (phone && String(phone).length > MAX_PHONE_LENGTH) {
+    return res.status(400).json({ error: 'phone is too long' });
+  }
+
+  const departure = Date.parse(date);
+  if (Number.isNaN(departure)) {
     return res.status(400).json({ error: 'Invalid date' });
+  }
+  if (departure < Date.now() - ONE_DAY_MS) {
+    return res.status(400).json({ error: 'date must not be in the past' });
+  }
+  if (departure > Date.now() + MAX_LEAD_TIME_MS) {
+    return res.status(400).json({ error: 'date is too far in the future' });
   }
 
   const newBooking = {
@@ -390,6 +418,6 @@ router.post('/', bookingLimiter, async (req, res) => {
   sendBookingEmail(newBooking).catch(console.error);
 
   res.status(201).json(newBooking);
-});
+}));
 
 module.exports = router;

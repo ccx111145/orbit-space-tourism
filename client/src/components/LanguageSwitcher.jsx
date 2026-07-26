@@ -70,7 +70,13 @@ const translations = {
       submit: '确认预订',
       submitting: '处理中...',
       success: '预订成功！确认邮件已发送至您的邮箱',
-      terms: '预订表示您同意我们的服务条款和隐私政策'
+      terms: '预订表示您同意我们的服务条款和隐私政策',
+      namePlaceholder: '请输入姓名',
+      errName: '请输入您的姓名',
+      errEmail: '请输入有效的邮箱地址',
+      errDate: '请选择期望日期',
+      errSubmit: '预订失败',
+      errRetry: '预订失败，请稍后重试'
     },
     faq: {
       title: '常见问题',
@@ -155,7 +161,13 @@ const translations = {
       submit: 'Confirm Booking',
       submitting: 'Processing...',
       success: 'Booking successful! Confirmation email sent.',
-      terms: 'Booking means you agree to our terms and privacy policy'
+      terms: 'Booking means you agree to our terms and privacy policy',
+      namePlaceholder: 'Your name',
+      errName: 'Please enter your name',
+      errEmail: 'Please enter a valid email',
+      errDate: 'Please select a date',
+      errSubmit: 'Booking failed',
+      errRetry: 'Booking failed, please try again'
     },
     faq: {
       title: 'FAQ',

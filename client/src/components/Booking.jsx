@@ -29,9 +29,9 @@ export default function Booking({ onSubmit, t }) {
   };
 
   const validateForm = () => {
-    if (!formData.guestName.trim()) return t?.booking?.name ? 'Please enter your name' : '请输入您的姓名';
-    if (!formData.email.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)) return t?.booking?.email ? 'Please enter a valid email' : '请输入有效的邮箱地址';
-    if (!formData.date) return t?.booking?.date ? 'Please select a date' : '请选择期望日期';
+    if (!formData.guestName.trim()) return t?.booking?.errName || '请输入您的姓名';
+    if (!formData.email.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)) return t?.booking?.errEmail || '请输入有效的邮箱地址';
+    if (!formData.date) return t?.booking?.errDate || '请选择期望日期';
     return null;
   };
 
@@ -51,10 +51,10 @@ export default function Booking({ onSubmit, t }) {
         setStatus({ type: 'success', message: t?.booking?.success || '✓ 预订成功！确认邮件已发送至您的邮箱' });
         setFormData({ experienceId: 'suborbital', guestName: '', email: '', phone: '', guests: 1, date: '' });
       } else {
-        throw new Error(result.error || (t?.booking?.submit ? 'Booking failed' : '预订失败'));
+        throw new Error(result.error || (t?.booking?.errSubmit || '预订失败'));
       }
     } catch (error) {
-      setStatus({ type: 'error', message: error.message || (t?.booking?.submit ? 'Booking failed, please try again' : '预订失败，请稍后重试') });
+      setStatus({ type: 'error', message: error.message || (t?.booking?.errRetry || '预订失败，请稍后重试') });
     }
     setIsSubmitting(false);
   };
@@ -175,7 +175,7 @@ export default function Booking({ onSubmit, t }) {
                 onChange={handleChange}
                 onFocus={() => setFocusedField('guestName')}
                 onBlur={() => setFocusedField(null)}
-                placeholder={t?.booking?.name ? 'Your name' : '请输入姓名'}
+                placeholder={t?.booking?.namePlaceholder || '请输入姓名'}
                 className={inputClasses('guestName')}
               />
             </div>

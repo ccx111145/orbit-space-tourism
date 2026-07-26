@@ -36,18 +36,33 @@ const CACHE_MS = 3600000;
  *         description: NASA数据不可用
  */
 
+// Back off after a failure instead of hammering upstream on every request.
+const FAILURE_BACKOFF_MS = 60000;
+let lastAttemptAt = 0;
+let inFlight = null;
+
 async function refreshCache() {
-  try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 10000);
-    const res = await fetch(NASA_APOD, { signal: controller.signal });
-    clearTimeout(timeout);
-    if (!res.ok) throw new Error(`NASA API returned ${res.status}`);
-    const data = await res.json();
-    cache = { data, updatedAt: Date.now() };
-  } catch (e) {
-    console.warn('[NASA] APOD fetch failed:', e.message);
-  }
+  // Concurrent callers share one request rather than each opening their own.
+  if (inFlight) return inFlight;
+
+  lastAttemptAt = Date.now();
+  inFlight = (async () => {
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 10000);
+      const res = await fetch(NASA_APOD, { signal: controller.signal });
+      clearTimeout(timeout);
+      if (!res.ok) throw new Error(`NASA API returned ${res.status}`);
+      const data = await res.json();
+      cache = { data, updatedAt: Date.now() };
+    } catch (e) {
+      console.warn('[NASA] APOD fetch failed:', e.message);
+    } finally {
+      inFlight = null;
+    }
+  })();
+
+  return inFlight;
 }
 
 // Skip the import-time warm-up under test so the suite makes no network calls.
@@ -56,7 +71,9 @@ if (process.env.NODE_ENV !== 'test') {
 }
 
 router.get('/apod', async (req, res) => {
-  if (Date.now() - cache.updatedAt > CACHE_MS) {
+  const stale = Date.now() - cache.updatedAt > CACHE_MS;
+  const backedOff = Date.now() - lastAttemptAt < FAILURE_BACKOFF_MS;
+  if (stale && !backedOff) {
     await refreshCache();
   }
   if (cache.data) {

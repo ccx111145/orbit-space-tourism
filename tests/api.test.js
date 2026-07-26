@@ -1,4 +1,4 @@
-import { test, expect, describe, beforeAll, afterAll } from 'vitest';
+import { test, expect, describe, beforeAll, afterAll, afterEach } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 import request from 'supertest';
@@ -9,13 +9,18 @@ import app from '../server/app.js';
 
 const dataFile = path.resolve(process.env.BOOKINGS_FILE);
 
+// Relative to today, so the suite does not start failing once a hardcoded
+// date drifts into the past and trips the "not in the past" rule.
+const daysFromNow = (days) =>
+  new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
 const validBooking = {
   experienceId: 'suborbital',
   guestName: '测试用户',
   email: 'test@example.com',
   phone: '13800138000',
   guests: 1,
-  date: '2026-06-01',
+  date: daysFromNow(30),
 };
 
 // Top level so the scratch store outlives every describe block below.
@@ -74,6 +79,41 @@ describe('Bookings API', () => {
       const res = await request(app)
         .post('/api/bookings')
         .send({ ...validBooking, date: 'not-a-date' });
+      expect(res.status).toBe(400);
+    });
+
+    test('rejects a date in the past', async () => {
+      const res = await request(app)
+        .post('/api/bookings')
+        .send({ ...validBooking, date: daysFromNow(-30) });
+      expect(res.status).toBe(400);
+    });
+
+    test('rejects a date beyond the booking horizon', async () => {
+      const res = await request(app)
+        .post('/api/bookings')
+        .send({ ...validBooking, date: daysFromNow(365 * 10) });
+      expect(res.status).toBe(400);
+    });
+
+    test('rejects an absurd guest count', async () => {
+      const res = await request(app)
+        .post('/api/bookings')
+        .send({ ...validBooking, guests: 1000000 });
+      expect(res.status).toBe(400);
+    });
+
+    test('rejects an over-long guest name', async () => {
+      const res = await request(app)
+        .post('/api/bookings')
+        .send({ ...validBooking, guestName: 'x'.repeat(500) });
+      expect(res.status).toBe(400);
+    });
+
+    test('rejects a blank guest name', async () => {
+      const res = await request(app)
+        .post('/api/bookings')
+        .send({ ...validBooking, guestName: '   ' });
       expect(res.status).toBe(400);
     });
 
@@ -147,21 +187,40 @@ describe('Health Check', () => {
 });
 
 describe('Corrupt booking store', () => {
-  // Previously readBookings() threw inside an async handler, which Express 4
-  // does not catch — the rejection took the whole process down.
-  test('returns 500 instead of crashing the process', async () => {
-    fs.writeFileSync(dataFile, 'not json at all');
-    const res = await request(app).get('/api/bookings');
-    expect(res.status).toBe(500);
+  // readBookings() throws inside async handlers, and Express 4 does not catch
+  // rejections from those — an unhandled rejection takes the whole process
+  // down on Node 15+. Every route that reads the store must survive it, so
+  // each one is covered separately: POST was left unwrapped when GET and PATCH
+  // were fixed, and a GET-only test did not notice.
+  const corrupt = ['not json at all', '{"bookings":[]}', ''];
+
+  afterEach(() => {
     fs.writeFileSync(dataFile, '[]');
   });
 
-  test('rejects a store that is valid JSON but not an array', async () => {
-    fs.writeFileSync(dataFile, '{"bookings":[]}');
-    const res = await request(app).get('/api/bookings');
-    expect(res.status).toBe(500);
-    fs.writeFileSync(dataFile, '[]');
-  });
+  for (const contents of corrupt) {
+    const label = contents === '' ? '(empty file)' : contents.slice(0, 20);
+
+    test(`GET /api/bookings returns 500 for ${label}`, async () => {
+      fs.writeFileSync(dataFile, contents);
+      const res = await request(app).get('/api/bookings');
+      expect(res.status).toBe(500);
+    });
+
+    test(`POST /api/bookings returns 500 for ${label}`, async () => {
+      fs.writeFileSync(dataFile, contents);
+      const res = await request(app).post('/api/bookings').send(validBooking);
+      expect(res.status).toBe(500);
+    });
+
+    test(`PATCH /api/bookings/:id/status returns 500 for ${label}`, async () => {
+      fs.writeFileSync(dataFile, contents);
+      const res = await request(app)
+        .patch('/api/bookings/some-id/status')
+        .send({ status: 'confirmed' });
+      expect(res.status).toBe(500);
+    });
+  }
 });
 
 describe('Unknown API routes', () => {
