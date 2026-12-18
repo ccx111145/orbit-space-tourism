@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 export default function AINavigator() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([
-    { role: 'assistant', content: '您好，探险家。我是 Orbit 的 AI 领航员。关于亚轨道、轨道飞行或是深空旅行的任何问题，我都随时为您解答。' }
+    { role: 'assistant', content: '您好，探险家。我是 Space Drift 的 AI 领航员。关于亚轨道、轨道飞行或是深空旅行的任何问题，我都随时为您解答。' }
   ]);
   const [inputVal, setInputVal] = useState('');
   const [isTyping, setIsTyping] = useState(false);
@@ -32,13 +32,13 @@ export default function AINavigator() {
       let reply = "抱歉，由于星际通信干扰，我未能理解您的指令。";
 
       if (userMessage.includes("晕") || userMessage.includes("身体") || userMessage.includes("体检")) {
-        reply = "不用担心。Orbit 的所有航天器均配备了先进的重力补偿系统和医疗级减震座椅。我们的亚轨道旅行仅需简单的常规体检，而在您出发前的一周，还会进行专业的失重适应性训练。";
+        reply = "不用担心。Space Drift 的所有航天器均配备了先进的重力补偿系统和医疗级减震座椅。我们的亚轨道旅行仅需简单的常规体检，而在您出发前的一周，还会进行专业的失重适应性训练。";
       } else if (userMessage.includes("价格") || userMessage.includes("钱")) {
         reply = "我们的探索之旅分为三个梯队：亚轨道探险起始于 150万人民币，轨道漫步起始于 580万人民币，而最顶级的深空探索则是 2500万人民币起。每个席位都包含尊享的行前训练和VIP保险。";
       } else if (userMessage.includes("张明远")) {
         reply = "张明远先生是我们的首批亚轨道旅客之一。正如他所说，8分钟的失重让他看到了不一样的世界。他的随行影像和旅行日记您可以在我们的【旅客故事】板块详细了解。";
       } else {
-        reply = `这是一个极其富有探索精神的问题！关于 "${userMessage}" ，我们 Orbit 使用了最前沿的航天科技和深空维生系统来保障每位旅客的绝对安全。如果您需要深入了解，我可以为您预约一位高级航天顾问。`;
+        reply = `这是一个极其富有探索精神的问题！关于 "${userMessage}" ，我们 Space Drift 使用了最前沿的航天科技和深空维生系统来保障每位旅客的绝对安全。如果您需要深入了解，我可以为您预约一位高级航天顾问。`;
       }
 
       setMessages(prev => [...prev, { role: 'assistant', content: reply }]);
@@ -86,7 +86,7 @@ export default function AINavigator() {
                   <div className="w-2 h-2 rounded-full bg-stellar-gold animate-pulse" />
                 </div>
                 <div>
-                  <h3 className="font-orbitron text-sm font-bold tracking-widest text-stellar-gold uppercase">DeepSeek-Orbit</h3>
+                  <h3 className="font-orbitron text-sm font-bold tracking-widest text-stellar-gold uppercase">DeepSeek-SpaceDrift</h3>
                   <p className="font-mono text-[9px] text-white/40 tracking-widest uppercase">Intelligent Navigator</p>
                 </div>
               </div>

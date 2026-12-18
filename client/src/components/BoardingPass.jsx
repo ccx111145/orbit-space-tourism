@@ -52,7 +52,7 @@ export default function BoardingPass({ isOpen, onClose, bookingData }) {
                   <div className="w-8 h-8 rounded-full border border-stellar-gold flex items-center justify-center">
                     <div className="w-4 h-4 rounded-full bg-stellar-gold animate-pulse" />
                   </div>
-                  <span className="font-orbitron text-2xl font-bold tracking-widest text-white">ORBIT</span>
+                  <span className="font-orbitron text-2xl font-bold tracking-widest text-white">SPACE DRIFT</span>
                 </div>
                 <div className="px-3 py-1 bg-stellar-gold/10 border border-stellar-gold/30 rounded-full">
                   <span className="font-mono text-xs text-stellar-gold tracking-widest">CONFIRMED</span>

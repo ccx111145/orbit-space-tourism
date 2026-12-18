@@ -433,7 +433,7 @@ export default function ExperienceDetail() {
             animate={{ opacity: 1, y: 0 }}
             className="font-orbitron text-2xl font-bold tracking-[0.3em] text-stellar-gold"
           >
-            ORBIT
+            SPACE DRIFT
           </motion.span>
 
           <motion.button
@@ -832,7 +832,7 @@ export default function ExperienceDetail() {
       {/* Footer */}
       <footer className="py-12 px-4 border-t border-white/10 text-center">
         <p className="text-white/30 font-mono text-sm">
-          © 2026 ORBIT Space Tourism · 超越地球 · 触及星辰
+          © 2026 Space Drift Space Tourism · 超越地球 · 触及星辰
         </p>
       </footer>
 

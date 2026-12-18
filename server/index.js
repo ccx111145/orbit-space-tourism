@@ -45,11 +45,11 @@ const swaggerOptions = {
   definition: {
     openapi: '3.0.0',
     info: {
-      title: 'ORBIT Space Tourism API',
+      title: 'Space Drift Space Tourism API',
       version: '1.0.0',
       description: '豪华太空旅游预订平台 API 文档',
       contact: {
-        name: 'ORBIT Support',
+        name: 'Space Drift Support',
         email: 'orbit@spaceexploration.com'
       }
     },
@@ -106,6 +106,6 @@ app.use((err, req, res, next) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`🚀 Orbit server running on http://localhost:${PORT}`);
+  console.log(`🚀 Space Drift server running on http://localhost:${PORT}`);
   console.log(`📚 API docs: http://localhost:${PORT}/api-docs`);
 });

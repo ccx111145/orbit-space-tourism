@@ -40,7 +40,7 @@ export default function Header({ t, lang, setLang }) {
           >
             <div className="relative">
               <span className="font-orbitron text-2xl font-bold tracking-[0.3em] text-stellar-gold">
-                ORBIT
+                {t?.header?.brand || 'SPACE DRIFT'}
               </span>
               <div className="absolute -inset-2 bg-stellar-gold/20 rounded blur-lg group-hover:bg-stellar-gold/40 transition-colors" />
             </div>

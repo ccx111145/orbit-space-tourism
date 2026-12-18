@@ -153,7 +153,7 @@ export default function MembershipTiers({ t }) {
             viewport={{ once: true }}
             className="text-white/50 text-lg max-w-2xl mx-auto"
           >
-            {t?.membership?.subtitle || '加入ORBIT会员体系，享受专属权益与特权'}
+            {t?.membership?.subtitle || '加入Space Drift会员体系，享受专属权益与特权'}
           </motion.p>
         </motion.div>
 
@@ -295,7 +295,7 @@ export default function MembershipTiers({ t }) {
           className="text-center mt-16"
         >
           <p className="text-white/40 text-sm mb-4">
-            所有会员等级均可享受ORBIT基础服务保障
+            所有会员等级均可享受Space Drift基础服务保障
           </p>
           <div className="flex justify-center items-center gap-8 flex-wrap">
             {[
