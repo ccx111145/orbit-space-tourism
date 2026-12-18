@@ -4,13 +4,13 @@ import { motion, AnimatePresence } from 'framer-motion';
 const translations = {
   zh: {
     header: {
-      brand: 'ORBIT',
+      brand: 'SPACE DRIFT',
       nav: ['体验', '预订', '关于'],
       cta: '立即预订'
     },
     hero: {
-      subtitle: '超越地球 · 触及星辰',
-      title: '奢华太空旅游体验',
+      subtitle: 'Space Drift · 超越地球 · 触及星辰',
+      title: 'Space Drift 奢华太空旅游体验',
       stats: ['已执行任务', '安全记录', '最高轨道'],
       cta1: '开始预订',
       cta2: '探索体验',
@@ -89,13 +89,13 @@ const translations = {
   },
   en: {
     header: {
-      brand: 'ORBIT',
+      brand: 'SPACE DRIFT',
       nav: ['Experience', 'Booking', 'About'],
       cta: 'Book Now'
     },
     hero: {
-      subtitle: 'Beyond Earth · Touch the Stars',
-      title: 'Luxury Space Tourism',
+      subtitle: 'Space Drift · Beyond Earth · Touch the Stars',
+      title: 'Space Drift Luxury Space Tourism',
       stats: ['Missions', 'Safety Record', 'Max Altitude'],
       cta1: 'Start Booking',
       cta2: 'Explore',

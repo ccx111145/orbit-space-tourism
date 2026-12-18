@@ -147,7 +147,7 @@ export default function PaymentModal({ isOpen, onClose, onSuccess, bookingData }
                     </div>
                     <div className="flex justify-between">
                       <span className="text-white/40">账户名</span>
-                      <span className="text-white/70">ORBIT 太空旅游有限公司</span>
+                      <span className="text-white/70">Space Drift 太空旅游有限公司</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-white/40">账号</span>

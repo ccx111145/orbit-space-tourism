@@ -29,7 +29,6 @@ export default function Hero({ t }) {
           backgroundPosition: 'center',
           backgroundAttachment: 'fixed',
           x: mousePos.x * 0.5,
-          y: mousePos.y * 0.5,
           y: yParallax
         }}
       />
@@ -61,12 +60,12 @@ export default function Hero({ t }) {
             />
 
             <p className="text-stellar-gold font-mono text-[10px] md:text-xs tracking-[0.5em] mb-8 uppercase opacity-80 font-light">
-              {t?.hero?.subtitle || 'Dawn of Interstellar Luxury'}
+              {t?.hero?.subtitle || 'Space Drift · Dawn of Interstellar Luxury'}
             </p>
 
-            <h1 className="font-orbitron font-black text-6xl md:text-8xl lg:text-9xl tracking-[0.15em] mb-8 leading-tight">
-              <span className="text-white drop-shadow-[0_0_20px_rgba(255,255,255,0.1)]">OR</span>
-              <span className="bg-clip-text text-transparent bg-gradient-to-r from-stellar-gold via-[#FFF2D8] to-stellar-gold-dark drop-shadow-[0_0_30px_rgba(229,211,179,0.2)]">BIT</span>
+            <h1 className="font-orbitron font-black text-5xl md:text-7xl lg:text-8xl tracking-[0.15em] mb-8 leading-tight">
+              <span className="text-white drop-shadow-[0_0_20px_rgba(255,255,255,0.1)]">SPACE </span>
+              <span className="bg-clip-text text-transparent bg-gradient-to-r from-stellar-gold via-[#FFF2D8] to-stellar-gold-dark drop-shadow-[0_0_30px_rgba(229,211,179,0.2)]">DRIFT</span>
             </h1>
 
             <p className="text-white/60 font-inter font-light text-lg md:text-xl max-w-2xl mx-auto mb-12 tracking-wide leading-relaxed">

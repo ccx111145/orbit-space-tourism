@@ -12,8 +12,8 @@ const quickActions = [
 
 const responses = {
   default: [
-    '您好！我是ORBIT太空旅游的虚拟向导，很高兴为您服务！请问有什么可以帮助您的？',
-    '欢迎来到ORBIT！作为您的专属向导，我可以解答关于太空旅行的任何问题。'
+    '您好！我是Space Drift太空旅游的虚拟向导，很高兴为您服务！请问有什么可以帮助您的？',
+    '欢迎来到Space Drift！作为您的专属向导，我可以解答关于太空旅行的任何问题。'
   ],
   booking: [
     '我们提供三种太空体验：\n\n🚀 亚轨道探险（15万起）\n🌍 轨道漫步（58万起）\n🌌 深空探索（250万起）\n\n请问您对哪种体验感兴趣？',
@@ -183,7 +183,7 @@ export default function VirtualGuide({ t }) {
                   </span>
                 </div>
                 <div className="flex-1">
-                  <h3 className="font-orbitron text-white font-bold">ORBIT 虚拟向导</h3>
+                  <h3 className="font-orbitron text-white font-bold">Space Drift 虚拟向导</h3>
                   <p className="text-green-400 text-xs">在线 · 随时为您服务</p>
                 </div>
               </div>
@@ -293,7 +293,7 @@ export default function VirtualGuide({ t }) {
             <div className="flex items-center gap-3">
               <span className="text-2xl">🤖</span>
               <div className="flex-1">
-                <div className="font-orbitron text-sm text-white">ORBIT 向导</div>
+                <div className="font-orbitron text-sm text-white">Space Drift 向导</div>
                 <div className="text-green-400 text-xs">在线</div>
               </div>
               <svg className="w-5 h-5 text-white/60" fill="none" stroke="currentColor" viewBox="0 0 24 24">

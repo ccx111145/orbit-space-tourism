@@ -36,9 +36,9 @@ const sendBookingEmail = async (booking) => {
     const depositAmounts = { suborbital: 45000, orbital: 174000, deepspace: 750000 };
 
     const mailOptions = {
-      from: `"ORBIT 太空旅游" <${fromEmail}>`,
+      from: `"Space Drift 太空旅游" <${fromEmail}>`,
       to: booking.email,
-      subject: '✓ ORBIT 预订确认 - 您的星际旅程已记录',
+      subject: '✓ Space Drift 预订确认 - 您的星际旅程已记录',
       attachments: [{
         filename: 'wechat-qr.png',
         path: path.join(__dirname, '../data/wechat-qr.png'),
@@ -75,7 +75,7 @@ const sendBookingEmail = async (booking) => {
         <body>
           <div class="container">
             <div class="header">
-              <h1>ORBIT</h1>
+              <h1>SPACE DRIFT</h1>
               <p>豪华太空旅游 · 预订确认</p>
             </div>
             <div class="content">
@@ -121,8 +121,8 @@ const sendBookingEmail = async (booking) => {
               </p>
             </div>
             <div class="footer">
-              <p>ORBIT 太空旅游 · 超越地球 · 触及星辰</p>
-              <p>© 2026 ORBIT Space Tourism</p>
+              <p>Space Drift 太空旅游 · 超越地球 · 触及星辰</p>
+              <p>© 2026 Space Drift Space Tourism</p>
             </div>
           </div>
         </body>
@@ -187,7 +187,7 @@ const sendConfirmationEmail = async (booking) => {
     const deposit = depositAmounts[booking.experienceId] || 45000;
 
     const mailOptions = {
-      from: `"ORBIT 太空旅游" <${fromEmail}>`,
+      from: `"Space Drift 太空旅游" <${fromEmail}>`,
       to: booking.email,
       subject: '✓ 预订确认成功 - 请尽快支付定金锁定您的星际旅程',
       attachments: [{
@@ -225,7 +225,7 @@ const sendConfirmationEmail = async (booking) => {
           <div class="container">
             <div class="header">
               <h1>✓ 预订确认成功</h1>
-              <p>ORBIT 太空旅游 · 您的星际旅程已锁定</p>
+              <p>Space Drift 太空旅游 · 您的星际旅程已锁定</p>
             </div>
             <div class="content">
               <p style="color: rgba(255,255,255,0.7);">尊敬的 <strong style="color: #fff;">${booking.guestName}</strong>，好消息！您的预订已确认成功。</p>
@@ -266,8 +266,8 @@ const sendConfirmationEmail = async (booking) => {
               </p>
             </div>
             <div class="footer">
-              <p>ORBIT 太空旅游 · 超越地球 · 触及星辰</p>
-              <p>© 2026 ORBIT Space Tourism</p>
+              <p>Space Drift 太空旅游 · 超越地球 · 触及星辰</p>
+              <p>© 2026 Space Drift Space Tourism</p>
             </div>
           </div>
         </body>

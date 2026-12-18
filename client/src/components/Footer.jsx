@@ -34,11 +34,11 @@ export default function Footer({ t }) {
             transition={{ duration: 0.6 }}
           >
             <div className="flex items-center gap-3 mb-6">
-              <span className="font-orbitron text-3xl font-bold text-stellar-gold tracking-[0.3em]">ORBIT</span>
+              <span className="font-orbitron text-3xl font-bold text-stellar-gold tracking-[0.3em]">SPACE DRIFT</span>
               <div className="w-2 h-2 rounded-full bg-stellar-gold animate-pulse" />
             </div>
             <p className="text-white/50 leading-relaxed mb-6">
-              {t?.footer?.tagline || '超越地球，触及星辰。Orbit为您提供最奢华、最安全的太空旅游体验，让人类成为真正的星际物种。'}
+              {t?.footer?.tagline || '超越地球，触及星辰。Space Drift为您提供最奢华、最安全的太空旅游体验，让人类成为真正的星际物种。'}
             </p>
             <div className="flex items-center gap-2">
               <span className="w-8 h-[1px] bg-stellar-gold/50" />
@@ -143,7 +143,7 @@ export default function Footer({ t }) {
           className="flex flex-col md:flex-row justify-between items-center gap-4"
         >
           <p className="text-white/30 font-mono text-xs">
-            © 2026 ORBIT Space Tourism. {t?.footer?.copyright || 'All rights reserved.'}
+            © 2026 Space Drift Space Tourism. {t?.footer?.copyright || 'All rights reserved.'}
           </p>
           <div className="flex items-center gap-6">
             {['隐私政策', '服务条款', 'Cookie设置'].map((link) => (
